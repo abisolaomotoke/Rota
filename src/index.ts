@@ -3,12 +3,20 @@ import express from "express";
 import cors from "cors";
 import { prisma } from "./lib/db.js";
 import authRoutes from "./routes/auth.js";
+import { requireAuth, type AuthedRequest } from "./middleware/auth.js";
+import teamRoutes from "./routes/teams.js";
+import shiftRoutes from "./routes/shifts.js";
 
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 app.use("/auth", authRoutes);
+app.use("/teams", teamRoutes);
+app.use("/teams/:teamId/shifts", shiftRoutes);
+app.get("/me", requireAuth, (req: AuthedRequest, res) => {
+    res.json({ userId: req.userId });
+});
 
 // A test address. It asks the database a tiny question to check it is alive.
 app.get("/health", async (_req, res) => {
