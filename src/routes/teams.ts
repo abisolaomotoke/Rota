@@ -33,4 +33,24 @@ router.post("/", requireAuth, async (req: AuthedRequest, res) => {
     res.status(201).json({ team });
 });
 
+// List the teams I belong to, with my role in each
+router.get("/", requireAuth, async (req: AuthedRequest, res) => {
+    if (!req.userId) {
+        return res.status(401).json({ error: "Not signed in" });
+    }
+
+    const memberships = await prisma.membership.findMany({
+        where: { userId: req.userId },
+        include: { team: true },
+        orderBy: { createdAt: "asc" },
+    });
+
+    const teams = memberships.map((m) => ({
+        id: m.team.id,
+        name: m.team.name,
+        role: m.role,
+    }));
+
+    res.json({ teams });
+});
 export default router;
