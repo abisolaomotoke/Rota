@@ -1,0 +1,19 @@
+# Security
+
+Rule: never trust the app. The server checks who the user is, their team and their role on every request.
+
+## 8 threats and how Rota handles them
+
+| # | Threat | How it is handled | Status |
+|---|---|---|---|
+| 1 | A Staff user calls "delete shift" directly (for example from Postman) | The route uses requireTeamRole("OWNER", "MANAGER"). Staff get 403 before any code runs. | Done, tested |
+| 2 | One team reads another team's data | Every query filters by teamId. A non-member gets 404, so outsiders cannot learn a team exists. | Done, tested |
+| 3 | A stolen login token | Access tokens expire after 15 minutes. Refresh tokens that rotate on every use, and log out of all devices, are planned. | Partly done |
+| 4 | Stolen or weak passwords | Passwords are scrambled with bcrypt (cost 12) and never stored or returned in plain text. Minimum 8 characters. Single-use reset tokens are planned. | Partly done |
+| 5 | Guessing passwords by trying many times | Redis rate limits on login, password reset, invites and payments are planned. | Planned |
+| 6 | Secrets leaking from the repo or the app | .env is hidden by .gitignore. .env.example lists names only. The app holds only EXPO_PUBLIC_API_URL, which is a server address, not a secret. The login token is kept in expo-secure-store, not AsyncStorage. | Done |
+| 7 | Bad or hostile input | Every request body is checked with Zod. Prisma sends safe, parameterised queries. | Done for current routes |
+| 8 | A payment recorded twice, or a fake payment | Every ledger row has a unique idempotencyKey, so repeats are refused (tested). Webhook signature checks and a stored event id are planned. | Partly done |
+
+## Public app variables
+- EXPO_PUBLIC_API_URL: the address of the server. It is safe to expose because it is not a secret.

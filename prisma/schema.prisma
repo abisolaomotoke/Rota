@@ -93,3 +93,23 @@ model SwapRequest {
   @@index([teamId, status])
   @@index([shiftId])
 }
+
+enum LedgerType {
+  CHARGE
+  CREDIT
+  REFUND
+}
+
+model LedgerEntry {
+  id             String     @id @default(cuid())
+  teamId         String
+  type           LedgerType
+  amountCents    Int
+  currency       String     @default("USD")
+  description    String
+  idempotencyKey String     @unique
+  providerRef    String?
+  createdAt      DateTime   @default(now())
+
+  @@index([teamId, createdAt])
+}
