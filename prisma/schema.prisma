@@ -72,3 +72,24 @@ model Invite {
 
   @@index([teamId])
 }
+
+
+enum SwapStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model SwapRequest {
+  id          String     @id @default(cuid())
+  teamId      String
+  shiftId     String
+  requestedBy String
+  status      SwapStatus @default(PENDING)
+  decidedBy   String?
+  createdAt   DateTime   @default(now())
+  decidedAt   DateTime?
+
+  @@index([teamId, status])
+  @@index([shiftId])
+}

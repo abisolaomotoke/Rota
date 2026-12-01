@@ -6,6 +6,7 @@ import authRoutes from "./routes/auth.js";
 import { requireAuth, type AuthedRequest } from "./middleware/auth.js";
 import teamRoutes from "./routes/teams.js";
 import shiftRoutes from "./routes/shifts.js";
+import swapRoutes from "./routes/swaps.js";
 
 const app = express();
 
@@ -14,6 +15,7 @@ app.use(express.json());
 app.use("/auth", authRoutes);
 app.use("/teams", teamRoutes);
 app.use("/teams/:teamId/shifts", shiftRoutes);
+app.use("/teams/:teamId", swapRoutes);
 app.get("/me", requireAuth, (req: AuthedRequest, res) => {
     res.json({ userId: req.userId });
 });
