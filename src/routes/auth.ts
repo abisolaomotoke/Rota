@@ -3,10 +3,11 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { prisma } from "../lib/db.js";
 import { signupSchema, loginSchema } from "../schemas/auth.js";
+import { rateLimit } from "../middleware/rateLimit.js";
 
 const router = Router();
 
-router.post("/signup", async (req, res) => {
+router.post("/signup", rateLimit("signup", 10, 60), async (req, res) => {
     // 1. Check the request with the Zod rules
     const parsed = signupSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -37,7 +38,7 @@ router.post("/signup", async (req, res) => {
     });
 });
 
-router.post("/login", async (req, res) => {
+router.post("/login", rateLimit("login", 5, 60), async (req, res) => {
     // 1. Check the request with the Zod rules
     const parsed = loginSchema.safeParse(req.body);
     if (!parsed.success) {
