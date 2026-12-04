@@ -1,11 +1,21 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
+import { z } from "zod";
 import { prisma } from "../lib/db.js";
 import { signupSchema, loginSchema } from "../schemas/auth.js";
 import { rateLimit } from "../middleware/rateLimit.js";
+import { requireAuth, type AuthedRequest } from "../middleware/auth.js";
+import {
+    startSession,
+    rotateRefreshToken,
+    revokeAllForUser,
+} from "../services/tokens.js";
 
 const router = Router();
+
+const refreshSchema = z.object({
+    refreshToken: z.string().min(1).max(200),
+});
 
 router.post("/signup", rateLimit("signup", 10, 60), async (req, res) => {
     // 1. Check the request with the Zod rules
@@ -27,13 +37,12 @@ router.post("/signup", rateLimit("signup", 10, 60), async (req, res) => {
         data: { name, email, passwordHash },
     });
 
-    // 4. Make a key (token) that lasts 15 minutes
-    const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET!, {
-        expiresIn: "15m",
-    });
+    // 4. Start a session: a 15-minute access key and a refresh key
+    const { accessToken, refreshToken } = await startSession(user.id);
 
     res.status(201).json({
-        token,
+        token: accessToken,
+        refreshToken,
         user: { id: user.id, name: user.name, email: user.email },
     });
 });
@@ -59,15 +68,38 @@ router.post("/login", rateLimit("login", 5, 60), async (req, res) => {
         return res.status(401).json({ error: "Wrong email or password" });
     }
 
-    // 5. Make a key (token) that lasts 15 minutes
-    const token = jwt.sign({ userId: user.id }, process.env.JWT_SECRET!, {
-        expiresIn: "15m",
-    });
+    // 5. Start a session: a 15-minute access key and a refresh key
+    const { accessToken, refreshToken } = await startSession(user.id);
 
     res.json({
-        token,
+        token: accessToken,
+        refreshToken,
         user: { id: user.id, name: user.name, email: user.email },
     });
+});
+
+// Swap a refresh key for a new pair. An old key cannot be used again.
+router.post("/refresh", rateLimit("refresh", 20, 60), async (req, res) => {
+    const parsed = refreshSchema.safeParse(req.body);
+    if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid details" });
+    }
+
+    const result = await rotateRefreshToken(parsed.data.refreshToken);
+    if (!result) {
+        return res.status(401).json({ error: "Please log in again" });
+    }
+
+    res.json({
+        token: result.accessToken,
+        refreshToken: result.refreshToken,
+    });
+});
+
+// Log out of ALL devices: cancel every refresh key of this user
+router.post("/logout-all", requireAuth, async (req: AuthedRequest, res) => {
+    await revokeAllForUser(req.userId!);
+    res.json({ loggedOut: true });
 });
 
 export default router;
