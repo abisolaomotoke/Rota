@@ -8,6 +8,9 @@ import teamRoutes from "./routes/teams.js";
 import shiftRoutes from "./routes/shifts.js";
 import swapRoutes from "./routes/swaps.js";
 import inviteRoutes from "./routes/invites.js";
+import billingRoutes from "./routes/billing.js";
+import webhookRoutes from "./routes/webhooks.js";
+import { startPaymentWorker } from "./workers/payments.js";
 
 const app = express();
 
@@ -18,6 +21,8 @@ app.use("/teams", teamRoutes);
 app.use("/teams/:teamId/shifts", shiftRoutes);
 app.use("/teams/:teamId", swapRoutes);
 app.use("/", inviteRoutes);
+app.use("/", billingRoutes);
+app.use("/", webhookRoutes);
 app.get("/me", requireAuth, (req: AuthedRequest, res) => {
     res.json({ userId: req.userId });
 });
@@ -37,3 +42,4 @@ const port = Number(process.env.PORT) || 3000;
 app.listen(port, () => {
     console.log(`Rota server running on port ${port}`);
 });
+startPaymentWorker();

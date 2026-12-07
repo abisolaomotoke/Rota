@@ -127,3 +127,63 @@ model RefreshToken {
   @@index([userId])
   @@index([familyId])
 }
+
+enum Plan {
+  STARTER
+  TEAM
+  BUSINESS
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  RESTRICTED
+  CANCELLED
+}
+
+model Subscription {
+  id                String             @id @default(cuid())
+  teamId            String             @unique
+  plan              Plan
+  seats             Int
+  status            SubscriptionStatus @default(ACTIVE)
+  periodStart       DateTime
+  periodEnd         DateTime
+  pendingPlan       Plan?
+  pendingSeats      Int?
+  graceEndsAt       DateTime?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+}
+
+model PaymentIntent {
+  id             String        @id @default(cuid())
+  txRef          String        @unique
+  teamId         String
+  userId         String
+  plan           Plan
+  seats          Int
+  amountCents    Int
+  currency       String        @default("USD")
+  status         PaymentStatus @default(PENDING)
+  idempotencyKey String        @unique
+  createdAt      DateTime      @default(now())
+  paidAt         DateTime?
+
+  @@index([teamId])
+}
+
+model WebhookEvent {
+  id          String    @id @default(cuid())
+  eventKey    String    @unique
+  eventType   String
+  txRef       String?
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+}
