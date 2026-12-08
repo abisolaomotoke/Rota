@@ -38,7 +38,23 @@ router.post(
                 return res.status(409).json({ error: "Already a member" });
             }
         }
-
+        // Seat limit: members plus open invites must stay within the paid seats
+        const subscription = await prisma.subscription.findUnique({
+            where: { teamId: req.teamId! },
+        });
+        const allowedSeats =
+            subscription && subscription.status !== "CANCELLED" ? subscription.seats : 5;
+        const members = await prisma.membership.count({
+            where: { teamId: req.teamId! },
+        });
+        const openInvites = await prisma.invite.count({
+            where: { teamId: req.teamId!, usedAt: null, expiresAt: { gt: new Date() } },
+        });
+        if (members + openInvites >= allowedSeats) {
+            return res
+                .status(403)
+                .json({ error: "No seats left. Upgrade your plan or add seats." });
+        }
         const token = crypto.randomBytes(32).toString("hex");
         const invite = await prisma.invite.create({
             data: {
