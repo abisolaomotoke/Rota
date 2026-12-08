@@ -187,3 +187,16 @@ model WebhookEvent {
   receivedAt  DateTime  @default(now())
   processedAt DateTime?
 }
+
+model ActivityEvent {
+  id        String   @id @default(cuid())
+  teamId    String
+  actorId   String
+  type      String
+  summary   String
+  createdAt DateTime @default(now())
+
+  @@index([teamId, createdAt(sort: Desc), id(sort: Desc)])
+}
+
+

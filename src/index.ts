@@ -10,6 +10,7 @@ import swapRoutes from "./routes/swaps.js";
 import inviteRoutes from "./routes/invites.js";
 import billingRoutes from "./routes/billing.js";
 import webhookRoutes from "./routes/webhooks.js";
+import feedRoutes from "./routes/feed.js";
 import { startPaymentWorker } from "./workers/payments.js";
 
 const app = express();
@@ -23,6 +24,7 @@ app.use("/teams/:teamId", swapRoutes);
 app.use("/", inviteRoutes);
 app.use("/", billingRoutes);
 app.use("/", webhookRoutes);
+app.use("/", feedRoutes);
 app.get("/me", requireAuth, (req: AuthedRequest, res) => {
     res.json({ userId: req.userId });
 });
