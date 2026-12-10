@@ -9,6 +9,10 @@ export async function cached<T>(
     ttlSeconds: number,
     load: () => Promise<T>
 ): Promise<T> {
+    // Test switch: CACHE_ENABLED=false turns the cache off (for load tests only)
+    if (process.env.CACHE_ENABLED === "false") {
+        return load();
+    }
     try {
         const hit = await redis.get(key);
         if (hit) {
