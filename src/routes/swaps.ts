@@ -5,6 +5,7 @@ import { requireAuth } from "../middleware/auth.js";
 import { requireTeamRole } from "../middleware/teamRole.js";
 import type { TeamRequest } from "../middleware/teamRole.js";
 import { decideSwapSchema } from "../schemas/swap.js";
+import { invalidate, cacheKeys } from "../lib/cache.js";
 
 // mergeParams lets this file read :teamId from the address
 const router = Router({ mergeParams: true });
@@ -104,6 +105,9 @@ router.patch(
 
         if (!done) {
             return res.status(409).json({ error: "Already decided" });
+        }
+        if (decision === "APPROVED") {
+            await invalidate(cacheKeys.shifts(req.teamId!));
         }
         res.json({ decided: decision });
     }

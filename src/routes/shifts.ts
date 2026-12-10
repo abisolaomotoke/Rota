@@ -5,7 +5,7 @@ import { requireAuth } from "../middleware/auth.js";
 import { requireTeamRole } from "../middleware/teamRole.js";
 import type { TeamRequest } from "../middleware/teamRole.js";
 import { createShiftSchema } from "../schemas/shift.js";
-
+import { cached, invalidate, cacheKeys } from "../lib/cache.js";
 // mergeParams lets this file read :teamId from the address
 const router = Router({ mergeParams: true });
 
@@ -17,10 +17,12 @@ router.get(
     "/",
     requireTeamRole("OWNER", "MANAGER", "STAFF"),
     async (req: TeamRequest, res: Response) => {
-        const shifts = await prisma.shift.findMany({
-            where: { teamId: req.teamId! },
-            orderBy: { startsAt: "asc" },
-        });
+        const shifts = await cached(cacheKeys.shifts(req.teamId!), 60, () =>
+            prisma.shift.findMany({
+                where: { teamId: req.teamId! },
+                orderBy: { startsAt: "asc" },
+            })
+        );
         res.json({ shifts });
     }
 );
@@ -55,6 +57,7 @@ router.post(
                 createdById: req.userId!,
             },
         });
+        await invalidate(cacheKeys.shifts(req.teamId!));
         res.status(201).json({ shift });
     }
 );
@@ -71,6 +74,7 @@ router.delete(
         if (result.count === 0) {
             return res.status(404).json({ error: "Shift not found" });
         }
+        await invalidate(cacheKeys.shifts(req.teamId!));
         res.json({ deleted: true });
     }
 );
