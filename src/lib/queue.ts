@@ -25,3 +25,14 @@ export const webhookQueue = new Queue("flutterwave-webhooks", {
         removeOnFail: false, // a job that fails 5 times stays in the failed list
     },
 });
+
+// The line where push notifications wait to be sent
+export const notificationQueue = new Queue("notifications", {
+    connection: queueConnection,
+    defaultJobOptions: {
+        attempts: 5, // try up to 5 times
+        backoff: { type: "exponential", delay: 1000 }, // wait 1s, 2s, 4s, 8s...
+        removeOnComplete: 1000,
+        removeOnFail: false, // a job that fails 5 times stays in the failed list
+    },
+});

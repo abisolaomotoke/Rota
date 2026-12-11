@@ -12,7 +12,10 @@ import billingRoutes from "./routes/billing.js";
 import webhookRoutes from "./routes/webhooks.js";
 import feedRoutes from "./routes/feed.js";
 import settingsRoutes from "./routes/settings.js";
+import deviceRoutes from "./routes/devices.js";
+import { startNotificationWorker } from "./workers/notifications.js";
 import { startPaymentWorker } from "./workers/payments.js";
+startNotificationWorker();
 
 const app = express();
 
@@ -27,6 +30,7 @@ app.use("/", billingRoutes);
 app.use("/", webhookRoutes);
 app.use("/", feedRoutes);
 app.use("/", settingsRoutes);
+app.use("/", deviceRoutes);
 app.get("/me", requireAuth, (req: AuthedRequest, res) => {
     res.json({ userId: req.userId });
 });
