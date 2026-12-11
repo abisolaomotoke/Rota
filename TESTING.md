@@ -28,3 +28,13 @@ Every test file must show `fail 0`.
 ## Notes
 - Tests create users with emails ending in @test.com. They can be cleaned up later.
 - On Windows PowerShell, use `npx.cmd` instead of `npx`.
+
+## Settings tests (`src/tests/settings.test.ts`)
+
+1. A new user gets the default settings.
+2. A PATCH changes one setting and leaves the others alone.
+3. A PATCH changes only the timestamp of the setting that changed.
+4. Bad values (wrong theme, fake time zone, bad time, empty body) get 400.
+5. A request with no login gets 401.
+
+Result: 5 pass, 0 fail.
