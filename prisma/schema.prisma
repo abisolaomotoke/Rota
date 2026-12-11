@@ -21,6 +21,7 @@ model User {
   createdAt    DateTime     @default(now())
   memberships  Membership[]
   shifts       Shift[]
+  settings     UserSettings? 
 }
 
 model Team {
@@ -199,4 +200,26 @@ model ActivityEvent {
   @@index([teamId, createdAt(sort: Desc), id(sort: Desc)])
 }
 
+model UserSettings {
+  id                     String   @id @default(cuid())
+  userId                 String   @unique
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  timeZone               String   @default("Africa/Lagos")
+  timeZoneUpdatedAt      DateTime @default(now())
+
+  quietStart             String   @default("22:00")
+  quietEnd               String   @default("06:00")
+  quietHoursUpdatedAt    DateTime @default(now())
+
+  notifyShiftChanges     Boolean  @default(true)
+  notifySwaps            Boolean  @default(true)
+  notifyBilling          Boolean  @default(true)
+  notificationsUpdatedAt DateTime @default(now())
+
+  language               String   @default("en")
+  languageUpdatedAt      DateTime @default(now())
+
+  theme                  String   @default("system")
+  themeUpdatedAt         DateTime @default(now())
+}
