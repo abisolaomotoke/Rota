@@ -11,6 +11,7 @@ import inviteRoutes from "./routes/invites.js";
 import billingRoutes from "./routes/billing.js";
 import webhookRoutes from "./routes/webhooks.js";
 import feedRoutes from "./routes/feed.js";
+import settingsRoutes from "./routes/settings.js";
 import { startPaymentWorker } from "./workers/payments.js";
 
 const app = express();
@@ -25,6 +26,7 @@ app.use("/", inviteRoutes);
 app.use("/", billingRoutes);
 app.use("/", webhookRoutes);
 app.use("/", feedRoutes);
+app.use("/", settingsRoutes);
 app.get("/me", requireAuth, (req: AuthedRequest, res) => {
     res.json({ userId: req.userId });
 });
