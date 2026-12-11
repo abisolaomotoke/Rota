@@ -22,6 +22,7 @@ model User {
   memberships  Membership[]
   shifts       Shift[]
   settings     UserSettings? 
+  devicetokens DeviceToken[]
 }
 
 model Team {
@@ -222,4 +223,19 @@ model UserSettings {
 
   theme                  String   @default("system")
   themeUpdatedAt         DateTime @default(now())
+}
+
+model DeviceToken {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  deviceId   String
+  pushToken  String   @unique
+  platform   String
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+
+  @@unique([userId, deviceId])
+  @@index([userId])
 }
