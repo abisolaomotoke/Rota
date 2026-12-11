@@ -6,6 +6,7 @@ import { requireTeamRole } from "../middleware/teamRole.js";
 import type { TeamRequest } from "../middleware/teamRole.js";
 import { createShiftSchema } from "../schemas/shift.js";
 import { cached, invalidate, cacheKeys } from "../lib/cache.js";
+import { queueNotification } from "../lib/notify.js";
 // mergeParams lets this file read :teamId from the address
 const router = Router({ mergeParams: true });
 
@@ -58,23 +59,58 @@ router.post(
             },
         });
         await invalidate(cacheKeys.shifts(req.teamId!));
+
+        // Tell the assigned person, unless they gave the shift to themselves
+        if (shift.assignedTo && shift.assignedTo !== req.userId) {
+            try {
+                await queueNotification({
+                    userId: shift.assignedTo,
+                    type: "SHIFT_CHANGE",
+                    title: "New shift",
+                    body: "You have been given a new shift.",
+                    data: { screen: "shift", id: shift.id },
+                });
+            } catch (err) {
+                // The shift is already saved. A queue problem must not break the request.
+                console.error("could not queue notification:", err);
+            }
+        }
+
         res.status(201).json({ shift });
     }
 );
-
 // DELETE a shift: only OWNER and MANAGER
 router.delete(
     "/:shiftId",
     requireTeamRole("OWNER", "MANAGER"),
     async (req: TeamRequest, res: Response) => {
-        // The query includes teamId, so you can never delete another team's shift
-        const result = await prisma.shift.deleteMany({
+        // Look first, so we know who the shift belonged to.
+        // The query includes teamId, so you can never touch another team's shift.
+        const shift = await prisma.shift.findFirst({
             where: { id: String(req.params.shiftId), teamId: req.teamId! },
         });
-        if (result.count === 0) {
+        if (!shift) {
             return res.status(404).json({ error: "Shift not found" });
         }
+
+        await prisma.shift.delete({ where: { id: shift.id } });
         await invalidate(cacheKeys.shifts(req.teamId!));
+
+        if (shift.assignedTo && shift.assignedTo !== req.userId) {
+            try {
+                await queueNotification({
+                    userId: shift.assignedTo,
+                    type: "SHIFT_CHANGE",
+                    title: "Shift removed",
+                    body: "One of your shifts was removed.",
+                    // The shift no longer exists, so open the list, not one shift
+                    data: { screen: "shifts" },
+                });
+            } catch (err) {
+                console.error("could not queue notification:", err);
+            }
+        }
+
         res.json({ deleted: true });
     }
 );
