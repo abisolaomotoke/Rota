@@ -117,7 +117,9 @@ export async function handlePaymentEvent(eventKey: string, txRef: string) {
                 description:
                     intent.kind === "CHANGE"
                         ? `Plan change to ${intent.plan}, ${intent.seats} seats`
-                        : `Subscription ${intent.plan}, ${intent.seats} seats`,
+                        : intent.kind === "RENEWAL"
+                            ? `Renewal ${intent.plan}, ${intent.seats} seats`
+                            : `Subscription ${intent.plan}, ${intent.seats} seats`,
                 idempotencyKey: `charge:${intent.txRef}`,
                 providerRef: intent.txRef,
             },
