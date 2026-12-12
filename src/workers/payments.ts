@@ -70,27 +70,42 @@ export async function handlePaymentEvent(eventKey: string, txRef: string) {
             return;
         }
 
-        await tx.subscription.upsert({
-            where: { teamId: intent.teamId },
-            create: {
-                teamId: intent.teamId,
-                plan: intent.plan,
-                seats: intent.seats,
-                status: "ACTIVE",
-                periodStart: now,
-                periodEnd,
-            },
-            update: {
-                plan: intent.plan,
-                seats: intent.seats,
-                status: "ACTIVE",
-                periodStart: now,
-                periodEnd,
-                pendingPlan: null,
-                pendingSeats: null,
-                graceEndsAt: null,
-            },
-        });
+        if (intent.kind === "CHANGE") {
+            // A plan change in the middle of a period: keep the SAME period dates
+            await tx.subscription.update({
+                where: { teamId: intent.teamId },
+                data: {
+                    plan: intent.plan,
+                    seats: intent.seats,
+                    status: "ACTIVE",
+                    pendingPlan: null,
+                    pendingSeats: null,
+                },
+            });
+        } else {
+            // A new subscription: start a new period
+            await tx.subscription.upsert({
+                where: { teamId: intent.teamId },
+                create: {
+                    teamId: intent.teamId,
+                    plan: intent.plan,
+                    seats: intent.seats,
+                    status: "ACTIVE",
+                    periodStart: now,
+                    periodEnd,
+                },
+                update: {
+                    plan: intent.plan,
+                    seats: intent.seats,
+                    status: "ACTIVE",
+                    periodStart: now,
+                    periodEnd,
+                    pendingPlan: null,
+                    pendingSeats: null,
+                    graceEndsAt: null,
+                },
+            });
+        }
 
         // The ledger row. The unique key stops a second row for the same payment.
         await tx.ledgerEntry.create({
@@ -99,7 +114,10 @@ export async function handlePaymentEvent(eventKey: string, txRef: string) {
                 type: "CHARGE",
                 amountCents: intent.amountCents,
                 currency: intent.currency,
-                description: `Subscription ${intent.plan}, ${intent.seats} seats`,
+                description:
+                    intent.kind === "CHANGE"
+                        ? `Plan change to ${intent.plan}, ${intent.seats} seats`
+                        : `Subscription ${intent.plan}, ${intent.seats} seats`,
                 idempotencyKey: `charge:${intent.txRef}`,
                 providerRef: intent.txRef,
             },
