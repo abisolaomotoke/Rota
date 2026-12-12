@@ -18,6 +18,7 @@ import settingsRoutes from "./routes/settings.js";
 import deviceRoutes from "./routes/devices.js";
 import { startNotificationWorker } from "./workers/notifications.js";
 import { startPaymentWorker } from "./workers/payments.js";
+import { startRenewalWorker } from "./workers/renewals.js";
 startNotificationWorker();
 
 const app = express();
@@ -59,3 +60,4 @@ app.listen(port, () => {
     console.log(`Rota server running on port ${port}`);
 });
 startPaymentWorker();
+startRenewalWorker();
