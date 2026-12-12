@@ -34,10 +34,31 @@ properly, and nobody knows who is working.
 - Every division rounds down.
 
 ## Built so far
-Sign up and login, teams, role guards, shifts, swap requests, proration maths, ledger. All have tests.
-Phone app: login, my teams, team shifts.
+Server, all with saved tests:
+- Sign up and login, refresh tokens that rotate, log out of all devices
+- Teams, roles (Owner, Manager, Staff), team privacy
+- Shifts, swap requests, team invites with a seat limit
+- Redis rate limits and Redis caching of shift lists
+- Activity feed with cursor pagination and a database index
+- Money in whole cents, proration, an add-only ledger
+- Payments: checkout, signed webhook, background worker, plan changes, renewals
+- Grace period, restricted access, and a daily renewal job
+- User settings, device tokens, push notifications with quiet hours
+- k6 load tests with results in load-tests/RESULTS.md
+
+Phone app: login, my teams, team shifts, the Rota design system.
+
+## Known limits
+- Flutterwave's own webhook has not reached the server. It was sent by hand. It needs a deployed server.
+- A real push notification has not reached a phone. It needs a development build.
+- Cards are not stored, so a renewal needs the owner to pay again.
+- Load tests ran once each, on one laptop that also ran the database and Redis.
 
 ## Still to build
-Invites, refresh tokens and log out of all devices, password reset, payments with a verified webhook,
-push notifications, user settings, cursor pagination for the activity feed, offline shifts,
-rate limiting, caching, load tests.
+- Password reset, and Google sign-in or a magic link
+- Read and write routing with read-your-own-writes, and a sharding simulation
+- Request ids in logs, and Sentry
+- App screens: feed, swaps, billing, settings
+- TanStack Query, Zustand, optimistic updates, and offline shifts
+- Deep links, a development build, and deploying the server
+- README, STATE.md, SHARDING.md, an architecture diagram, a demo video
