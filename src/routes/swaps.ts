@@ -6,6 +6,7 @@ import { requireTeamRole } from "../middleware/teamRole.js";
 import type { TeamRequest } from "../middleware/teamRole.js";
 import { decideSwapSchema } from "../schemas/swap.js";
 import { invalidate, cacheKeys } from "../lib/cache.js";
+import { queueNotification } from "../lib/notify.js";
 
 // mergeParams lets this file read :teamId from the address
 const router = Router({ mergeParams: true });
@@ -38,6 +39,34 @@ router.post(
         const swap = await prisma.swapRequest.create({
             data: { teamId: req.teamId!, shiftId: shift.id, requestedBy: req.userId! },
         });
+        // Tell the owners and managers (not the person who asked)
+        try {
+            const managers = await prisma.membership.findMany({
+                where: {
+                    teamId: req.teamId!,
+                    role: { in: ["OWNER", "MANAGER"] },
+                    userId: { not: req.userId! },
+                },
+                select: { userId: true },
+            });
+            const results = await Promise.allSettled(
+                managers.map((m) =>
+                    queueNotification({
+                        userId: m.userId,
+                        type: "SWAP",
+                        title: "Swap request",
+                        body: "A team member asked to swap a shift.",
+                        data: { screen: "swap", id: swap.id },
+                    })
+                )
+            );
+            if (results.some((r) => r.status === "rejected")) {
+                console.error("some swap notifications could not be queued");
+            }
+        } catch (err) {
+            // The request is already saved. A queue problem must not break it.
+            console.error("could not queue swap notifications:", err);
+        }
         res.status(201).json({ swap });
     }
 );
@@ -108,6 +137,39 @@ router.patch(
         }
         if (decision === "APPROVED") {
             await invalidate(cacheKeys.shifts(req.teamId!));
+        }
+        // Tell the person who asked, unless they decided it themselves
+        try {
+            if (swap.requestedBy !== req.userId) {
+                await queueNotification({
+                    userId: swap.requestedBy,
+                    type: "SWAP",
+                    title: "Swap request answered",
+                    body:
+                        decision === "APPROVED"
+                            ? "Your swap request was approved."
+                            : "Your swap request was rejected.",
+                    data: { screen: "shift", id: swap.shiftId },
+                });
+            }
+            // If the shift went to someone else, tell that person too
+            if (
+                decision === "APPROVED" &&
+                assignTo &&
+                assignTo !== swap.requestedBy &&
+                assignTo !== req.userId
+            ) {
+                await queueNotification({
+                    userId: assignTo,
+                    type: "SHIFT_CHANGE",
+                    title: "New shift",
+                    body: "You have been given a new shift.",
+                    data: { screen: "shift", id: swap.shiftId },
+                });
+            }
+        } catch (err) {
+            // The decision is already saved. A queue problem must not break it.
+            console.error("could not queue swap notifications:", err);
         }
         res.json({ decided: decision });
     }
