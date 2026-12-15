@@ -8,6 +8,7 @@ import magicLinkRoutes from "./routes/magicLink.js";
 import { requireAuth, type AuthedRequest } from "./middleware/auth.js";
 import { restrictedGuard } from "./middleware/restricted.js";
 import { trackWrites } from "./lib/dbRouter.js";
+import { requestLog } from "./middleware/requestLog.js";
 import teamRoutes from "./routes/teams.js";
 import shiftRoutes from "./routes/shifts.js";
 import swapRoutes from "./routes/swaps.js";
@@ -25,10 +26,22 @@ import { startRenewalWorker } from "./workers/renewals.js";
 startNotificationWorker();
 
 const app = express();
+app.use(requestLog);
 
 app.use(cors());
 app.use(express.json());
 app.use(trackWrites);
+
+// Open to everyone, no login. It must stay ABOVE every route that needs a login,
+// because Express reads routes in order and a login check would stop it.
+app.get("/health", async (_req, res) => {
+    try {
+        await prisma.$queryRaw`SELECT 1`;
+        res.json({ status: "ok", database: "connected" });
+    } catch {
+        res.status(500).json({ status: "error", database: "not connected" });
+    }
+});
 app.use("/auth", authRoutes);
 app.use("/auth", passwordResetRoutes);
 app.use("/auth", magicLinkRoutes);
@@ -50,15 +63,6 @@ app.get("/me", requireAuth, (req: AuthedRequest, res) => {
     res.json({ userId: req.userId });
 });
 
-// A test address. It asks the database a tiny question to check it is alive.
-app.get("/health", async (_req, res) => {
-    try {
-        await prisma.$queryRaw`SELECT 1`;
-        res.json({ status: "ok", database: "connected" });
-    } catch {
-        res.status(500).json({ status: "error", database: "not connected" });
-    }
-});
 
 const port = Number(process.env.PORT) || 3000;
 
