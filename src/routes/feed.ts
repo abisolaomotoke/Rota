@@ -2,6 +2,7 @@ import { Router } from "express";
 import type { Response } from "express";
 import { z } from "zod";
 import { prisma } from "../lib/db.js";
+import { dbForUser } from "../lib/dbRouter.js";
 import { requireAuth } from "../middleware/auth.js";
 import { requireTeamRole, type TeamRequest } from "../middleware/teamRole.js";
 
@@ -53,7 +54,8 @@ router.get(
         }
 
         // Items OLDER than the cursor. The id breaks ties between equal times.
-        const rows = await prisma.activityEvent.findMany({
+        const db = await dbForUser(req.userId);
+        const rows = await db.activityEvent.findMany({
             where: {
                 teamId: req.teamId!,
                 ...(after

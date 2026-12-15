@@ -7,6 +7,7 @@ import passwordResetRoutes from "./routes/passwordReset.js";
 import magicLinkRoutes from "./routes/magicLink.js";
 import { requireAuth, type AuthedRequest } from "./middleware/auth.js";
 import { restrictedGuard } from "./middleware/restricted.js";
+import { trackWrites } from "./lib/dbRouter.js";
 import teamRoutes from "./routes/teams.js";
 import shiftRoutes from "./routes/shifts.js";
 import swapRoutes from "./routes/swaps.js";
@@ -27,6 +28,7 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
+app.use(trackWrites);
 app.use("/auth", authRoutes);
 app.use("/auth", passwordResetRoutes);
 app.use("/auth", magicLinkRoutes);
