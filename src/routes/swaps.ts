@@ -76,9 +76,31 @@ router.get(
     "/swap-requests",
     requireTeamRole("OWNER", "MANAGER"),
     async (req: TeamRequest, res: Response) => {
-        const swaps = await prisma.swapRequest.findMany({
+        const rows = await prisma.swapRequest.findMany({
             where: { teamId: req.teamId!, status: "PENDING" },
             orderBy: { createdAt: "asc" },
+        });
+
+        // Look up the shift times and the requester names. The shift question
+        // is filtered by teamId, so one team can never pull in another team's shift.
+        const shifts = await prisma.shift.findMany({
+            where: { teamId: req.teamId!, id: { in: rows.map((r) => r.shiftId) } },
+            select: { id: true, startsAt: true, endsAt: true },
+        });
+        const people = await prisma.user.findMany({
+            where: { id: { in: rows.map((r) => r.requestedBy) } },
+            select: { id: true, name: true },
+        });
+
+        const swaps = rows.map((r) => {
+            const shift = shifts.find((s) => s.id === r.shiftId);
+            const person = people.find((p) => p.id === r.requestedBy);
+            return {
+                ...r,
+                requesterName: person?.name ?? "Unknown",
+                shiftStartsAt: shift?.startsAt ?? null,
+                shiftEndsAt: shift?.endsAt ?? null,
+            };
         });
         res.json({ swaps });
     }
